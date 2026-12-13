@@ -1,5 +1,5 @@
 /* Offline efter första besöket. Bumpa CACHE när något i appen ändras. */
-var CACHE = 'kotten-klappatakten-v4';
+var CACHE = 'kotten-klappatakten-v5';
 var ASSETS = [
   './', './index.html', './app.js', './kotten-figur.js', './skal.js', './sma-ljud.js', './ljudknapp.js',
   './kotten/hej.svg', './kotten/vantar.svg', './kotten/forsok.svg', './kotten/godkand.svg', './kotten/jublar.svg',
@@ -9,7 +9,7 @@ var ASSETS = [
   './ljud/klappatakten-01.mp3', './ljud/klappatakten-02.mp3', './ljud/klappatakten-03.mp3',
   './ljud/klappatakten-04.mp3', './ljud/klappatakten-05.mp3', './ljud/klappatakten-06.mp3',
   './ljud/klappatakten-07.mp3', './ljud/klappatakten-08.mp3', './ljud/klappatakten-09.mp3',
-  './ljud/klappatakten-10.mp3', './ljud/klappatakten-11.mp3'
+  './ljud/klappatakten-10.mp3', './ljud/klappatakten-11.mp3', './ljud/klappatakten-12.mp3'
 ];
 
 self.addEventListener('install', function (e) {

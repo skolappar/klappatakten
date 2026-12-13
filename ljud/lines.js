@@ -9,5 +9,6 @@ window.__ROST = {
  "Nästan! Lyssna en gång till.": "klappatakten-08",
  "Nu blir den längre!": "klappatakten-09",
  "Fest! Du klarade alla!": "klappatakten-10",
- "Nu klappar vi igen!": "klappatakten-11"
+ "Nu klappar vi igen!": "klappatakten-11",
+ "En ny takt!": "klappatakten-12"
 };

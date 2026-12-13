@@ -108,7 +108,7 @@
   }
 
   /* ---------------- takterna ---------------- */
-  /* 1 = klapp, 0 = vila. En etta per slag; takten blir längre för varje runda. */
+  /* 1 = klapp, 0 = vila. En siffra per slag; takterna blir längre efter hand (4, 4, 6, 6, 7 slag). */
   var PATT = [
     [1, 1, 0, 1],
     [1, 0, 1, 1],
@@ -253,7 +253,8 @@
   function nasta() {
     if (G.lvl + 1 >= PATT.length) { fest(); return; }
     G.lvl++; G.attempt = 0; G.help = false;
-    sayKo('Nu blir den längre!');
+    /* takterna är 4, 4, 6, 6 och 7 slag: »längre« bara när den är det */
+    sayKo(PATT[G.lvl].length > PATT[G.lvl - 1].length ? 'Nu blir den längre!' : 'En ny takt!');
     sk('level', G.lvl + 1);
     spelaRunda();
   }
@@ -539,12 +540,24 @@
       ctx.save();
       ctx.globalAlpha = 0.30 + 0.35 * p;
       ctx.translate(x, y); ctx.scale(1 + 0.06 * p, 1 + 0.06 * p);
-      ctx.fillStyle = K.tradD;
-      ctx.beginPath(); ctx.ellipse(0, r * 0.06, r * 0.20, r * 0.23, 0, 0, 6.29); ctx.fill();
-      for (i = 0; i < 4; i++) {
-        ctx.beginPath();
-        ctx.ellipse(-r * 0.12 + i * r * 0.08, -r * 0.20, r * 0.035, r * 0.09, 0, 0, 6.29); ctx.fill();
-      }
+      /* en handflata (fingrar som sitter ihop med handen och en tumme), inte en tass */
+      var hr = r * 0.30;
+      ctx.fillStyle = K.vit; ctx.strokeStyle = K.tradK; ctx.lineWidth = Math.max(2, hr * 0.09);
+      ctx.lineJoin = 'round';
+      var hand = function () {
+        rr(-hr * 0.55, -hr * 0.20, hr * 1.10, hr * 1.05, hr * 0.32); ctx.fill(); ctx.stroke();
+        for (var f = 0; f < 4; f++) {
+          var fx = -hr * 0.50 + f * hr * 0.335, lang = (f === 1 || f === 2) ? hr * 0.18 : 0;
+          rr(fx, -hr * 0.88 - lang, hr * 0.30, hr * 0.86 + lang, hr * 0.15); ctx.fill(); ctx.stroke();
+        }
+        ctx.save(); ctx.translate(-hr * 0.50, hr * 0.32); ctx.rotate(-0.75);
+        rr(-hr * 0.15, -hr * 0.62, hr * 0.30, hr * 0.68, hr * 0.15); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        /* handflatan ritas om över fingrarnas nedre kanter, så att de sitter ihop */
+        ctx.beginPath(); ctx.ellipse(0, hr * 0.30, hr * 0.48, hr * 0.42, 0, 0, 6.29); ctx.fill();
+      };
+      ctx.translate(0, r * 0.04);
+      hand();
       ctx.restore();
     }
   }
