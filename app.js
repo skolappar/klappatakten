@@ -146,9 +146,9 @@
     L.hogX = W - L.hogR - 12;
     L.hogY = L.stjY + L.stjR * 1.3;
     if (!land) { L.hogY = Math.max(L.hogY, 62); }
-    /* ljudknappen (ljudknapp.js) nere till höger, ovanför "För dig som är vuxen" – långt från
-       högtalaren som spelar takten igen, så att de två inte förväxlas */
-    if (window.__ljudPlats) window.__ljudPlats(H - 48 - 64, 14);
+    /* ljudknappen (ljudknapp.js) uppe till höger, under knappen som spelar takten igen (som har
+       en egen pil-symbol, så att de två inte förväxlas) */
+    if (window.__ljudPlats) window.__ljudPlats(L.hogY + L.hogR * 1.15 + 14, Math.max(8, L.hogR - 12));
     /* taktraden ovanför trumman */
     L.radY = Math.max(L.stjY + L.stjR * 2.6, L.dy - L.dr - Math.max(52, H * 0.075));
     L.cellGap = 10;
@@ -408,13 +408,13 @@
     ctx.lineWidth = 3; ctx.strokeStyle = 'rgba(150,120,80,0.45)'; ctx.stroke();
     var s = r / 26;
     ctx.save(); ctx.translate(x, y); ctx.scale(s, s);
+    /* "spela takten igen": en pil runt en klappande hand-takt (tre prickar) – inte en högtalare,
+       så att den inte förväxlas med ljudknappen bredvid */
+    ctx.strokeStyle = K.tradD; ctx.lineWidth = 3.2; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.arc(0, 0, 13, -2.6, 2.0); ctx.stroke();
     ctx.fillStyle = K.tradD;
-    ctx.beginPath();
-    ctx.moveTo(-11, -5); ctx.lineTo(-5, -5); ctx.lineTo(2, -12); ctx.lineTo(2, 12);
-    ctx.lineTo(-5, 5); ctx.lineTo(-11, 5); ctx.closePath(); ctx.fill();
-    ctx.strokeStyle = K.tradD; ctx.lineWidth = 2.4; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.arc(3, 0, 7, -0.8, 0.8); ctx.stroke();
-    ctx.beginPath(); ctx.arc(3, 0, 12, -0.8, 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-13.5, -11); ctx.lineTo(-4.5, -9.5); ctx.lineTo(-12, -2.5); ctx.closePath(); ctx.fill();
+    for (var d = -1; d <= 1; d++) { ctx.beginPath(); ctx.arc(d * 5.2, 1, 2.3, 0, 6.29); ctx.fill(); }
     ctx.restore();
   }
   function text(t, x, y, fs, farg, align) {
