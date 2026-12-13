@@ -1,4 +1,7 @@
-/* Röst från Shipholm: färdiga MP3-filer i /ljud, med webbläsarens röst som reserv.
+/* Röst från Shipholm: Shipholms svenska röst (OmniVoice), inspelad i förväg som MP3-filer i /ljud.
+ *
+ * Ingen webbläsartalsyntes, inte ens som reserv: saknas en fil eller nekas uppspelningen visar
+ * appen texten (den står alltid skriven) och är tyst.
  *
  * ljud/lines.js fyller window.__ROST = { "exakt mening": "filnamn" }.
  *

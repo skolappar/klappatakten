@@ -1,6 +1,7 @@
 /* Klappa takten — Kotten klappar en takt, barnet klappar tillbaka på trumman.
  * Ekoklappning (Klappa Ampe, Ghana): sekvensminne för ljud, puls och stavelser.
- * En spelare, ingen förlust, ingen läsning. Röst: ljud/*.mp3 (ingen talsyntes).
+ * En spelare, ingen förlust, ingen läsning. Röst: Shipholms svenska röst (OmniVoice), inspelad i
+ * förväg som ljudfiler i ljud/*.mp3.
  * Testkrok: window.__kt.state() / .slag() / .ratt() / .fel() / .auto()
  */
 (function () {
@@ -88,7 +89,7 @@
   /* talar rösten fortfarande? Då väntar Kottens takt, så att klappen inte drunknar i rösten. */
   function talar() { return !!(window.__rostTalar && window.__rostTalar()); }
 
-  /* Skolappars kodsnutt (kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
+  /* Skolappars kodsnutt (www.skolappar.org/kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
      skolappar.org och kan komma efter barnets första tryck – då väntar händelserna en stund
      (högst 15 s). Går tyst förbi om den aldrig kommer. */
   var skVantar = [], skForsok = 0;
@@ -123,8 +124,9 @@
     dinT0: 0, vantT: 0, domT: 0, lastTap: 0, paus: null,
     klappT: 9, klappN: 0, ringar: [], partiklar: [], festT: 0,
     hintT: 99, pipT: 99, spegla: 0, startRuta: null, igenRuta: null, hogtRuta: null,
-    kottenGlad: 0, felT: 99, fel: 0, lyssnaT0: 0
+    kottenGlad: 0, felT: 99, fel: 0, lyssnaT0: 0, forsta: 0, resultatVisat: false
   };
+  if (window.KOTTEN && KOTTEN.ladda) KOTTEN.ladda(['hej', 'vantar', 'forsok', 'godkand', 'jublar']);
 
   /* ---------------- layout ---------------- */
   function layout() {
@@ -159,6 +161,7 @@
   /* ---------------- spel ---------------- */
   function borja() {
     G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false; G.fel = 0;
+    G.forsta = 0; G.resultatVisat = false;
     G.partiklar = []; G.ringar = []; G.fas = 'lyssna';
     G.hintT = 0; G.pipT = 99;
     say('Klappa takten!');
@@ -167,6 +170,7 @@
   }
   function omstart() {
     G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false; G.fel = 0;
+    G.forsta = 0; G.resultatVisat = false; G.fas = 'lyssna';
     G.partiklar = []; G.ringar = []; G.festT = 0;
     say('Nu klappar vi igen!');
     sk('round_start');
@@ -224,6 +228,7 @@
       ok = dev <= tol;
     }
     if (ok) {
+      if (G.attempt === 0) G.forsta++;
       G.stjarnor = Math.min(PATT.length, G.stjarnor + 1);
       ljudRatt(); ljudStjarna(G.stjarnor - 1);
       gnistor(L.dx, L.dy - L.dr * 0.3, 16);
@@ -349,7 +354,25 @@
     if (G.fas === 'fest') {
       G.festT += dt;
       if (Math.random() < dt * 2.2) konfetti();
+      /* resultatet när festen har börjat och berömmet hörts en stund */
+      if (G.festT > 1.8 && !G.resultatVisat && window.SKAL) {
+        G.resultatVisat = true;
+        SKAL.resultat({
+          klara: G.stjarnor, av: PATT.length,
+          rad1: G.forsta + ' av ' + PATT.length + ' takter rätt på första försöket',
+          rad2: 'Du klappade alla fem takterna!'
+        });
+      }
     }
+  }
+
+  /* Kottens humör efter vad som händer (Skolappars officiella figur, kotten/*.svg) */
+  function humor() {
+    if (G.fas === 'fest') return 'jublar';
+    if (G.kottenGlad > 0.15) return 'godkand';
+    if (G.felT < 1.6) return 'forsok';
+    if (G.fas === 'din' || G.fas === 'vanta') return 'vantar';
+    return 'hej';
   }
 
   /* ---------------- ritning ---------------- */
@@ -461,7 +484,7 @@
     ctx.save();
     ctx.translate(0, y);
     if (window.KOTTEN && KOTTEN.drawAtFeet) {
-      KOTTEN.drawAtFeet(ctx, L.kx, 0, L.ks, { wave: Math.min(1, clap * 0.7 + glad * 0.6) });
+      KOTTEN.drawAtFeet(ctx, L.kx, 0, L.ks, { mood: humor() });
     }
     ctx.restore();
     /* klappmärken vid händerna */
@@ -532,23 +555,6 @@
     for (var i = 0; i < n; i++) stjarna(x0 + i * gap, L.stjY, L.stjR, i < G.stjarnor);
   }
 
-  function ritaHjul() {
-    var r = G.startRuta || { x: W / 2 - 60, y: H * 0.72, w: 120, h: 120 };
-    var cx = r.x + r.w / 2, cy = r.y + r.h / 2, rad = Math.min(r.w, r.h) * 0.42;
-    var p = 1 + 0.04 * Math.sin(G.tid * 6.0);
-    ctx.beginPath(); ctx.arc(cx, cy, rad * p * 1.18, 0, 6.29);
-    ctx.fillStyle = 'rgba(255,210,74,0.28)'; ctx.fill();
-    ctx.beginPath(); ctx.arc(cx, cy, rad * p, 0, 6.29);
-    ctx.fillStyle = K.vit; ctx.fill();
-    ctx.lineWidth = 4; ctx.strokeStyle = 'rgba(150,120,80,0.35)'; ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(cx - rad * 0.22, cy - rad * 0.38);
-    ctx.lineTo(cx + rad * 0.42, cy);
-    ctx.lineTo(cx - rad * 0.22, cy + rad * 0.38);
-    ctx.closePath();
-    ctx.fillStyle = K.tradD; ctx.fill();
-  }
-
   function ritaTextPill(t, x, y, fs) {
     ctx.font = 'bold ' + fs + 'px "Trebuchet MS", sans-serif';
     var w = ctx.measureText(t).width + fs * 1.5, h = fs * 1.9;
@@ -564,7 +570,11 @@
     ritaTrumma();
     if (G.fas !== 'intro') ritaTakt();   /* på startskärmen låg raden under undertiteln */
     ritaStjarnor();
-    hogtalare(L.hogX, L.hogY, L.hogR, (G.fas === 'din' && G.taps.length === 0 && G.pipT > 0.2) ? 1 : 0);
+    /* högtalaren som spelar takten igen hör till spelet: inte på start- och resultatskärmen, där
+       ljudknappen sitter uppe till höger */
+    if (G.fas !== 'intro' && G.fas !== 'fest') {
+      hogtalare(L.hogX, L.hogY, L.hogR, (G.fas === 'din' && G.taps.length === 0 && G.pipT > 0.2) ? 1 : 0);
+    }
 
     /* partiklar */
     for (var i = 0; i < G.partiklar.length; i++) {
@@ -576,8 +586,7 @@
       ctx.restore();
     }
 
-    if (G.fas === 'intro') ritaIntro();
-    else if (G.fas === 'fest') ritaFest();
+    /* startskärmen och resultatet är HTML ovanpå (skal.js) */
 
     /* talad rad längst ned, om den finns */
     if (textTid < 3.4 && texten && G.fas !== 'intro') {
@@ -586,24 +595,6 @@
       ritaTextPill(texten, W / 2, H - Math.max(30, H * 0.045), Math.max(14, L.fs * 0.86));
       ctx.restore();
     }
-  }
-
-  function ritaIntro() {
-    var fs = Math.max(22, Math.min(W * 0.075, H * 0.085, 54));
-    text('Klappa takten', W / 2, H * 0.16, fs, K.tradK);
-    text('Lyssna på Kotten — klappa sedan likadant', W / 2, H * 0.16 + fs * 1.0,
-         Math.max(13, Math.min(fs * 0.38, 22)), 'rgba(90,70,45,0.85)');
-    var r = G.startRuta;
-    ritaHjul();
-    ritaTextPill('Börja', W / 2, r.y + r.h + Math.max(18, fs * 0.42), Math.max(14, fs * 0.36));
-  }
-
-  function ritaFest() {
-    var fs = Math.max(22, Math.min(W * 0.072, H * 0.082, 50));
-    text('Fest! Du klarade alla!', W / 2, H * 0.15, fs, K.tradK);
-    var r = G.igenRuta;
-    ritaHjul();
-    ritaTextPill('En gång till?', W / 2, r.y + r.h + Math.max(18, fs * 0.42), Math.max(14, fs * 0.36));
   }
 
   /* ---------------- inmatning ---------------- */
@@ -616,14 +607,7 @@
     var p = pos(e);
     ac();
     e.preventDefault();
-    if (G.fas === 'intro') { borja(); return; }
-    if (G.fas === 'fest') {
-      if (iRuta(p, G.igenRuta)) { omstart(); return; }
-      if (Math.hypot(p.x - L.dx, p.y - L.dy) < L.dr) {
-        ljudTrumma(); G.ringar.push({ x: p.x, y: p.y, t: 0 });
-      }
-      return;
-    }
+    if (G.fas === 'intro' || G.fas === 'fest') return;   /* startskärmen och resultatet är HTML (skal.js) */
     /* högtalaren: hör takten igen (finns alltid, aldrig ett måste) */
     if (Math.hypot(p.x - L.hogX, p.y - L.hogY) < L.hogR * 1.5) {
       if (G.fas === 'din' || G.fas === 'vanta') { G.paus = null; spelaRunda('nu'); sk('hint'); }
@@ -640,6 +624,15 @@
   }
 
   c.addEventListener('pointerdown', ner, { passive: false });
+
+  /* ---------------- startskärmen och resultatet (skal.js) ---------------- */
+  function tillStart() {
+    G.fas = 'intro'; G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false; G.fel = 0;
+    G.partiklar = []; G.ringar = []; G.paus = null; G.events = []; G.taps = [];
+    G.patt = PATT[0]; texten = '';
+    if (window.__rostStopp) window.__rostStopp();
+  }
+  if (window.SKAL) SKAL.koppla({ spela: function () { ac(); borja(); }, igen: function () { ac(); omstart(); }, tillbaka: tillStart });
   c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
   window.addEventListener('pointercancel', function () {});
 
