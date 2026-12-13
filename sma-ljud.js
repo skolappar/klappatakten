@@ -57,6 +57,7 @@
 
   /* --- ljudet ----------------------------------------------------------- */
   function ton(f, dur, typ, vol, forsink, glidTill) {
+    if (window.__tyst) return;   /* ljudet är avstängt (ljudknapp.js) */
     var a = ctx(); if (!a) return;
     var o = a.createOscillator(), g = a.createGain();
     var t0 = a.currentTime + (forsink || 0);

@@ -29,6 +29,7 @@
     return AC;
   }
   function ton(f1, f2, dur, typ, vol, fordroj) {
+    if (window.__tyst) return;   /* ljudknappen uppe till höger */
     var a = ac(); if (!a) return;
     var t0 = a.currentTime + (fordroj || 0);
     var o = a.createOscillator(), g = a.createGain();
@@ -42,6 +43,7 @@
     o.start(t0); o.stop(t0 + dur + 0.02);
   }
   function brus(dur, vol, frek, q) {
+    if (window.__tyst) return;
     var a = ac(); if (!a) return;
     var n = Math.max(1, Math.floor(a.sampleRate * dur));
     var buf = a.createBuffer(1, n, a.sampleRate);
@@ -71,10 +73,37 @@
 
   /* ---------------- röst ---------------- */
   var texten = '', textTid = 99;
+  /* say: svar på det barnet just gjorde – får avbryta det som sägs. */
   function say(t) {
     texten = t; textTid = 0;
     if (window.__rost && window.__rost(t)) return true;
     return false;
+  }
+  /* sayKo: det spelet säger av sig självt – väntar tills repliken som spelas är klar. */
+  function sayKo(t) {
+    texten = t; textTid = 0;
+    if (window.__rostKo && window.__rostKo(t)) return true;
+    return say(t);
+  }
+  /* talar rösten fortfarande? Då väntar Kottens takt, så att klappen inte drunknar i rösten. */
+  function talar() { return !!(window.__rostTalar && window.__rostTalar()); }
+
+  /* Skolappars kodsnutt (kotten.js): omgångar, nivåer och nya försök. Den laddas med defer från
+     skolappar.org och kan komma efter barnets första tryck – då väntar händelserna en stund
+     (högst 15 s). Går tyst förbi om den aldrig kommer. */
+  var skVantar = [], skForsok = 0;
+  function skKlar() { return !!(window.skolappar && typeof window.skolappar.event === 'function'); }
+  function skSkicka() {
+    if (skKlar()) {
+      var lista = skVantar; skVantar = [];
+      for (var i = 0; i < lista.length; i++) { try { window.skolappar.event(lista[i][0], lista[i][1]); } catch (e) {} }
+    } else if (++skForsok < 15) setTimeout(skSkicka, 1000);
+    else skVantar = [];
+  }
+  function sk(namn, varde) {
+    skVantar.push([namn, varde]);
+    if (skKlar()) skSkicka();
+    else if (skVantar.length === 1) { skForsok = 0; setTimeout(skSkicka, 1000); }
   }
 
   /* ---------------- takterna ---------------- */
@@ -94,7 +123,7 @@
     dinT0: 0, vantT: 0, domT: 0, lastTap: 0, paus: null,
     klappT: 9, klappN: 0, ringar: [], partiklar: [], festT: 0,
     hintT: 99, pipT: 99, spegla: 0, startRuta: null, igenRuta: null, hogtRuta: null,
-    kottenGlad: 0, felT: 99
+    kottenGlad: 0, felT: 99, fel: 0, lyssnaT0: 0
   };
 
   /* ---------------- layout ---------------- */
@@ -115,6 +144,8 @@
     L.hogX = W - L.hogR - 12;
     L.hogY = L.stjY + L.stjR * 1.3;
     if (!land) { L.hogY = Math.max(L.hogY, 62); }
+    /* ljudknappen (ljudknapp.js) under högtalaren som spelar takten igen */
+    if (window.__ljudPlats) window.__ljudPlats(L.hogY + L.hogR * 1.15 + 14, Math.max(8, L.hogR - 12));
     /* taktraden ovanför trumman */
     L.radY = Math.max(L.stjY + L.stjR * 2.6, L.dy - L.dr - Math.max(52, H * 0.075));
     L.cellGap = 10;
@@ -126,29 +157,35 @@
 
   /* ---------------- spel ---------------- */
   function borja() {
-    G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false;
+    G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false; G.fel = 0;
     G.partiklar = []; G.ringar = []; G.fas = 'lyssna';
     G.hintT = 0; G.pipT = 99;
     say('Klappa takten!');
+    sk('round_start');
     spelaRunda();
   }
   function omstart() {
-    G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false;
+    G.lvl = 0; G.stjarnor = 0; G.attempt = 0; G.help = false; G.fel = 0;
     G.partiklar = []; G.ringar = []; G.festT = 0;
     say('Nu klappar vi igen!');
+    sk('round_start');
     spelaRunda();
   }
 
-  function spelaRunda() {
+  /* hur: 'ko' (standard) = repliken väntar på den som spelas, 'nu' = svar på ett tryck,
+     'tyst' = ingen replik (den som just sades räcker, t.ex. »Nästan! Lyssna en gång till.«) */
+  function spelaRunda(hur) {
     G.patt = PATT[Math.min(PATT.length - 1, G.lvl)];
     G.B = B0 * (1 + 0.10 * Math.min(2, G.attempt));
     G.events = [];
     for (var i = 0; i < G.patt.length; i++) if (G.patt[i]) G.events.push(i * G.B);
     G.ljus = [];
     for (i = 0; i < G.patt.length; i++) G.ljus.push(0);
-    G.taps = []; G.ev = 0; G.t0 = G.tid; G.vantT = 0; G.pipT = 99;
+    G.taps = []; G.ev = 0; G.t0 = G.tid; G.lyssnaT0 = G.tid; G.vantT = 0; G.pipT = 99;
     G.fas = 'lyssna';
-    say(G.attempt === 0 ? 'Lyssna på Kotten!' : 'Lyssna en gång till.');
+    var rad = G.attempt === 0 ? 'Lyssna på Kotten!' : 'Lyssna en gång till.';
+    if (hur === 'nu') say(rad);
+    else if (hur !== 'tyst') sayKo(rad);
   }
 
   function klapp() {
@@ -158,7 +195,7 @@
 
   function tillDin() {
     G.fas = 'din'; G.dinT0 = G.tid; G.vantT = 0; G.lastTap = -9;
-    say('Nu klappar du!');
+    sayKo('Nu klappar du!');
   }
 
   function slag(x, y) {
@@ -194,13 +231,15 @@
       G.fas = 'paus';
       G.paus = { t: 0, dur: 1.25, fn: nasta };
     } else {
-      G.attempt++;
+      G.attempt++; G.fel++;
       if (G.attempt >= 2) G.help = true;
       ljudNastan();
       G.felT = 0;
       say('Nästan! Lyssna en gång till.');
+      sk('hint');
       G.fas = 'paus';
-      G.paus = { t: 0, dur: 1.0, fn: spelaRunda };
+      /* repliken säger redan »Lyssna en gång till« – takten börjar när den är klar */
+      G.paus = { t: 0, dur: 1.0, fn: function () { spelaRunda('tyst'); } };
     }
     G.senastDev = Math.round(dev * 1000);
   }
@@ -208,15 +247,18 @@
   function nasta() {
     if (G.lvl + 1 >= PATT.length) { fest(); return; }
     G.lvl++; G.attempt = 0; G.help = false;
-    say('Nu blir den längre!');
+    sayKo('Nu blir den längre!');
+    sk('level', G.lvl + 1);
     spelaRunda();
   }
 
   function fest() {
     G.fas = 'fest'; G.festT = 0;
     ljudFest();
-    say('Fest! Du klarade alla!');
+    sayKo('Fest! Du klarade alla!');
     G.stjarnor = PATT.length;
+    /* fem takter; varje fel försök drar ned resultatet lite (alla rätt direkt = 100) */
+    sk('round_done', Math.round(100 * PATT.length / (PATT.length + G.fel)));
   }
 
   function gnistor(x, y, n) {
@@ -268,6 +310,8 @@
     }
 
     if (G.fas === 'lyssna') {
+      /* Kotten börjar klappa först när rösten har talat klart (högst 6 s väntan) */
+      if (G.ev === 0 && talar() && G.tid - G.lyssnaT0 < 6) { G.t0 = G.tid; return; }
       var t = G.tid - G.t0;
       while (G.ev < G.events.length && t >= G.events[G.ev] + 0.55) {
         var idx = Math.round(G.events[G.ev] / G.B);
@@ -285,7 +329,7 @@
       var need = G.events.length;
       if (G.taps.length === 0 && G.vantT > 3.2 && G.pipT > 3.2) {
         G.pipT = 0;
-        if (G.hintT > 3) { say('Klappa på trumman!'); G.hintT = 0; }
+        if (G.hintT > 3) { sayKo('Klappa på trumman!'); G.hintT = 0; }
       }
       /* längsta vilan i takterna är två slag — vänta tre innan vi tolkar tystnaden som färdigklappat */
       if (G.taps.length > 0 && G.taps.length < need && (G.tid - G.lastTap) > 3.4 * G.B) {
@@ -517,7 +561,7 @@
     ritaBak();
     ritaKotten();
     ritaTrumma();
-    ritaTakt();
+    if (G.fas !== 'intro') ritaTakt();   /* på startskärmen låg raden under undertiteln */
     ritaStjarnor();
     hogtalare(L.hogX, L.hogY, L.hogR, (G.fas === 'din' && G.taps.length === 0 && G.pipT > 0.2) ? 1 : 0);
 
@@ -581,7 +625,7 @@
     }
     /* högtalaren: hör takten igen (finns alltid, aldrig ett måste) */
     if (Math.hypot(p.x - L.hogX, p.y - L.hogY) < L.hogR * 1.5) {
-      if (G.fas === 'din' || G.fas === 'vanta') { G.paus = null; spelaRunda(); }
+      if (G.fas === 'din' || G.fas === 'vanta') { G.paus = null; spelaRunda('nu'); sk('hint'); }
       return;
     }
     if (G.fas === 'din') {

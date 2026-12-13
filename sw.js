@@ -1,7 +1,7 @@
 /* Offline efter första besöket. Bumpa CACHE när något i appen ändras. */
-var CACHE = 'kotten-klappatakten-v1';
+var CACHE = 'kotten-klappatakten-v2';
 var ASSETS = [
-  './', './index.html', './app.js', './kotten.js', './sma-ljud.js',
+  './', './index.html', './app.js', './kotten.js', './sma-ljud.js', './ljudknapp.js',
   './manifest.webmanifest', './larare.html',
   './icon-180.png', './icon-512.png', './delningsbild.png',
   './ljud/lines.js', './ljud/rosten.js',

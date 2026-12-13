@@ -4,19 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="skolappar:kotten" content="top-left">
-<meta name="skolappar:version" content="1">
-<meta name="skolappar:updated" content="2026-12-06">
+<meta name="skolappar:version" content="2">
+<meta name="skolappar:updated" content="2026-12-13">
 <title>Klappa takten — lyssna på Kotten och klappa tillbaka</title>
 <meta name="description" content="Klappa takten: Kotten klappar en takt, barnet klappar tillbaka på trumman. Takten blir längre för varje gång. Svensk lek för barn 4–7 år, svensk röst, ingen förlust.">
 <meta property="og:title" content="Klappa takten">
 <meta property="og:description" content="Lyssna på Kottens takt och klappa tillbaka på trumman. För barn 4–7 år.">
-<meta property="og:image" content="https://klappatakten.shipholm.dev/delningsbild.png">
+<link rel="canonical" href="https://klappatakten.skolappar.org/">
+<meta property="og:url" content="https://klappatakten.skolappar.org/">
+<meta property="og:image" content="https://klappatakten.skolappar.org/delningsbild.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#8fd06e">
 <link rel="manifest" href="manifest.webmanifest">
+<!-- Skolappars kodsnutt: anonyma räkningar av hur appen används, och klassläget (skolappar.event) -->
+<script src="https://www.skolappar.org/kotten.js" defer></script>
 <link rel="icon" href="icon-180.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <style>
@@ -58,21 +62,24 @@
   stavelser i ord. Dessutom puls, rytm och att vänta på sin tur. Koppling till Lgr22:
   musik, centralt innehåll om att spela och sjunga samt puls och rytm; svenska, fonologisk
   medvetenhet (årskurs 1–3).</p>
-  <p><b>Rösten</b> är inspelade repliker (ingen talsyntes), <b>ljudet</b> kan stängas med enhetens
-  volym och appen fungerar offline efter första besöket. <b>Källor:</b> Opie &amp; Opie,
+  <p><b>Rösten</b> är inspelade repliker (ingen talsyntes), <b>ljudet</b> stängs av och på med knappen
+  uppe till höger (valet sparas bara på enheten) och appen fungerar offline efter första besöket. <b>Källor:</b> Opie &amp; Opie,
   <i>Children's Games in Street and Playground</i> (1969); A. Tierney m.fl., »The ability to
   tap in time is related to reading ability« (2013); Northwestern University, »Echo clapping«
   som språkförberedande rytmlek; Svenska Wikipedia »Klapplek« och »Klappa Ampe«.
   <b>Grafik och kod:</b> ritad för Skolappar, Kotten är Skolappars figur.
   <b>Innehållet</b> (repliker, beröm och lärarsidans text) är skrivet av en AI när spelet
   byggdes; inget skickas till AI när barnet spelar, inget barns data lämnar enheten och
-  barnet kan inte få ett oväntat svar. <b>Version 1 · uppdaterad 2026-12-06.</b>
-  Lärarsida: <a href="larare.html">larare.html</a>.</p>
+  barnet kan inte få ett oväntat svar. Inga konton, ingen reklam, inga uppgifter om barn.</p>
+  <p>Lärarsida: <a href="larare.html">larare.html</a> ·
+  <a href="https://www.skolappar.org/app/klappatakten">Mer om appen på Skolappar</a></p>
+  <p><b>Version 2 · uppdaterad 2026-12-13</b></p>
 </details>
 <script src="kotten.js"></script>
 <script src="sma-ljud.js"></script>
 <script src="ljud/lines.js"></script>
 <script src="ljud/rosten.js"></script>
+<script src="ljudknapp.js"></script>
 <script src="app.js"></script>
 <script>
   if ('serviceWorker' in navigator && location.protocol === 'https:') {

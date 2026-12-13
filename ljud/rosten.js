@@ -8,6 +8,10 @@
  *   window.__rostFinns(text)  -> true om texten har en fil
  *   window.__rostUpplast      -> true när ljudet är upplåst av ett första tryck
  *   window.__rostFel(text)    -> anropas om webbläsaren nekade uppspelningen
+ *   window.__rostKo(text)     -> som __rost, men väntar tills meningen som spelas är klar
+ *                                (en kö, inte ett avbrott – för det som inte svarar på ett tryck)
+ *   window.__rostTalar()      -> true medan en mening spelas eller väntar i kön
+ *   window.__tyst             -> true när ljudet är avstängt (ljudknapp.js): då spelas inget
  *
  * Viktigt (iPad/iPhone): Safari startar bara ljud inifrån ett tryck. Därför
  *  - skapas varje ljud bara en gång och återanvänds (pool),
@@ -18,6 +22,10 @@
   var ROST = (window.__ROST = window.__ROST || {});
   var pool = {};
   var inne = null;
+  var inneStart = 0;       /* när meningen som spelas startade (ms) */
+  var ko = [];             /* meningar som väntar på att den som spelas ska bli klar */
+  var koVakt = null;
+  var koStart = 0;
   var serie = 0;
   var misslyckad = null;   /* mening som nekades före första trycket */
   var dbg = [];
@@ -47,7 +55,7 @@
       inne = null;
     }
   }
-  window.__rostStopp = stopp;
+  window.__rostStopp = function () { ko.length = 0; clearTimeout(koVakt); koVakt = null; stopp(); };
   window.__rostFinns = function (text) { return !!(text && ROST[String(text).trim()]); };
 
   /* play() kan avbrytas av att en annan röst pausas i samma andetag
@@ -69,11 +77,44 @@
     });
   }
 
+  /* Spelar en mening just nu? En fil som fastnat räknas inte längre än sin längd + lite. */
+  function talar() {
+    if (!inne || inne.paused || inne.ended) return false;
+    var max = isFinite(inne.duration) && inne.duration > 0 ? inne.duration * 1000 + 800 : 5000;
+    return Date.now() - inneStart < max;
+  }
+  function kor() {
+    clearTimeout(koVakt); koVakt = null;
+    if (!ko.length) return;
+    /* vänta på meningen som spelas – men aldrig mer än 6 s på en som inte blir klar */
+    if (talar() && Date.now() - koStart < 6000) { koVakt = setTimeout(kor, 60); return; }
+    var nasta = ko.shift();
+    spelaNu(nasta);
+    if (ko.length) { koStart = Date.now(); koVakt = setTimeout(kor, 60); }
+  }
+  window.__rostKo = function (text) {
+    if (!text || window.__tyst) return false;
+    if (!ROST[String(text).trim()]) return false;
+    if (!talar() && !ko.length) return spelaNu(String(text));
+    if (!ko.length) koStart = Date.now();
+    ko.push(String(text));
+    if (!koVakt) koVakt = setTimeout(kor, 60);
+    return true;
+  };
+  window.__rostTalar = function () { return talar() || ko.length > 0; };
+
+  /* Ett tryck svarar direkt: det barnet just gjorde får avbryta, och kön töms. */
   window.__rost = function (text, nu) {
-    if (!text) return false;
+    if (!text || window.__tyst) return false;
+    if (!ROST[String(text).trim()]) return false;
+    ko.length = 0; clearTimeout(koVakt); koVakt = null;
+    if (nu) stopp();
+    return spelaNu(String(text));
+  };
+
+  function spelaNu(text) {
     var id = ROST[String(text).trim()];
     if (!id) return false;
-    if (nu) stopp();
     var a = element(id);
     if (!a) return false;
     /* En röst i taget – men pausa inte den fil vi just ska spela om:
@@ -81,16 +122,17 @@
     log('spela ' + id + ' serie=' + (serie + 1) + ' inne=' + (inne ? (inne.getAttribute('data-fil') || '?') : 'null') + ' pausad=' + (inne ? inne.paused : '-'));
     if (inne && inne !== a) stopp();
     inne = a;
+    inneStart = Date.now();
     try { a.currentTime = 0; } catch (e) {}
     a.volume = 1;
     spela(a, String(text), 1, ++serie);
     return true;
-  };
+  }
 
   /* Flera meningar i rad (t.ex. två halvor av samma besked): spelas efter varandra.
      Returnerar false om någon mening saknar fil, så appen är tyst i stället. */
   window.__rostFler = function (texter) {
-    if (!texter || !texter.length) return false;
+    if (!texter || !texter.length || window.__tyst) return false;
     for (var i = 0; i < texter.length; i++) {
       if (!ROST[String(texter[i]).trim()]) return false;
     }
@@ -123,7 +165,7 @@
     last = true;
     var kvar = misslyckad;
     misslyckad = null;
-    if (kvar && !window.__rostPending) setTimeout(function () { window.__rost(kvar); }, 160);
+    if (kvar && !window.__rostPending && !inne) setTimeout(function () { window.__rost(kvar); }, 160);
     window.__rostUpplast = true;
     for (var k in ROST) {
       if (!Object.prototype.hasOwnProperty.call(ROST, k)) continue;
