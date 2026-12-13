@@ -144,8 +144,9 @@
     L.hogX = W - L.hogR - 12;
     L.hogY = L.stjY + L.stjR * 1.3;
     if (!land) { L.hogY = Math.max(L.hogY, 62); }
-    /* ljudknappen (ljudknapp.js) under högtalaren som spelar takten igen */
-    if (window.__ljudPlats) window.__ljudPlats(L.hogY + L.hogR * 1.15 + 14, Math.max(8, L.hogR - 12));
+    /* ljudknappen (ljudknapp.js) nere till höger, ovanför "För dig som är vuxen" – långt från
+       högtalaren som spelar takten igen, så att de två inte förväxlas */
+    if (window.__ljudPlats) window.__ljudPlats(H - 48 - 64, 14);
     /* taktraden ovanför trumman */
     L.radY = Math.max(L.stjY + L.stjR * 2.6, L.dy - L.dr - Math.max(52, H * 0.075));
     L.cellGap = 10;
